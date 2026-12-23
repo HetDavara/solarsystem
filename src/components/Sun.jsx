@@ -26,8 +26,8 @@ export default function Sun({ onSelect, radius = SUN_DATA.visualRadius, showLabe
 
   const coronaUniforms = useMemo(
     () => ({
-      uColor: { value: new THREE.Color('#ff8424') },
-      uIntensity: { value: 1.05 },
+      uColor: { value: new THREE.Color('#fbbf24') },
+      uIntensity: { value: 0.92 },
       uTime: { value: 0 },
     }),
     []
@@ -181,9 +181,9 @@ export default function Sun({ onSelect, radius = SUN_DATA.visualRadius, showLabe
           <mesh key={idx} rotation={arc.rot} scale={arc.scale}>
             <torusGeometry args={[radius * 0.96, radius * 0.018, 12, 64, Math.PI * 0.55]} />
             <meshBasicMaterial
-              color="#ff7a1a"
+              color="#ea580c"
               transparent
-              opacity={0.32}
+              opacity={0.42}
               blending={THREE.AdditiveBlending}
               depthWrite={false}
             />

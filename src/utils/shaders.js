@@ -58,25 +58,25 @@ export const SUN_FRAGMENT_SHADER = /* glsl */ `
     float granules = noise(pos * 8.5 + uTime * 0.25) * 0.12;
     float plasma = clamp(n1 * 0.52 + n2 * 0.52 + granules, 0.0, 1.0);
 
-    vec3 sunspot = vec3(0.42, 0.06, 0.01);
-    vec3 deepRed = vec3(0.82, 0.16, 0.02);
-    vec3 brightOrange = vec3(1.0, 0.48, 0.07);
-    vec3 hotYellow = vec3(1.0, 0.90, 0.46);
+    vec3 sunspot = vec3(0.45, 0.14, 0.02);
+    vec3 deepAmber = vec3(0.92, 0.42, 0.05);
+    vec3 goldenYellow = vec3(1.0, 0.78, 0.24);
+    vec3 brightYellow = vec3(1.0, 0.93, 0.58);
     vec3 whiteCore = vec3(1.0, 0.99, 0.92);
 
-    vec3 col = mix(sunspot, deepRed, smoothstep(0.12, 0.32, plasma));
-    col = mix(col, brightOrange, smoothstep(0.32, 0.58, plasma));
-    col = mix(col, hotYellow, smoothstep(0.58, 0.82, plasma));
-    col = mix(col, whiteCore, smoothstep(0.84, 0.98, plasma));
+    vec3 col = mix(sunspot, deepAmber, smoothstep(0.10, 0.30, plasma));
+    col = mix(col, goldenYellow, smoothstep(0.30, 0.56, plasma));
+    col = mix(col, brightYellow, smoothstep(0.56, 0.80, plasma));
+    col = mix(col, whiteCore, smoothstep(0.82, 0.98, plasma));
 
-    // Limb darkening + fiery chromosphere rim
+    // Limb darkening + warm golden-orange chromosphere rim
     float ndotv = max(dot(normalize(vNormal), normalize(vViewDir)), 0.0);
-    float limbDark = mix(0.68, 1.08, pow(ndotv, 0.45));
+    float limbDark = mix(0.62, 1.04, pow(ndotv, 0.48));
     float rim = pow(1.0 - ndotv, 2.8);
-    col = col * limbDark + vec3(1.0, 0.42, 0.08) * rim * 0.85;
+    col = col * limbDark + vec3(0.96, 0.36, 0.06) * rim * 0.72;
 
-    // HDR output for selective bloom on solar highlights
-    gl_FragColor = vec4(col * 1.4, 1.0);
+    // Restrained HDR output so granules/flares bloom without overexposing the photosphere
+    gl_FragColor = vec4(col * 1.12, 1.0);
   }
 `;
 

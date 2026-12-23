@@ -210,8 +210,14 @@ export default function Planet({
               bumpMap={textures.bumpMap || null}
               bumpScale={planet.id === 'mercury' || planet.id === 'mars' ? 0.05 : 0.022}
               roughnessMap={textures.roughnessMap || null}
-              roughness={planet.id === 'earth' ? 0.72 : 0.85}
-              metalness={0.06}
+              roughness={
+                planet.id === 'earth'
+                  ? 0.78
+                  : planet.id === 'mercury' || planet.id === 'mars'
+                  ? 0.94
+                  : 0.88
+              }
+              metalness={planet.id === 'earth' ? 0.04 : planet.id === 'mercury' || planet.id === 'mars' ? 0.02 : 0.0}
               emissiveMap={textures.nightMap || null}
               emissive={
                 planet.id === 'earth'
@@ -220,7 +226,7 @@ export default function Planet({
                   ? new THREE.Color(planet.accentColor)
                   : new THREE.Color('#000000')
               }
-              emissiveIntensity={planet.id === 'earth' ? 0.9 : hovered ? 0.12 : 0}
+              emissiveIntensity={planet.id === 'earth' ? 0.55 : hovered ? 0.1 : 0}
             />
           </mesh>
 
@@ -231,9 +237,9 @@ export default function Planet({
               <meshStandardMaterial
                 map={textures.cloudMap}
                 transparent
-                opacity={planet.id === 'earth' ? 0.86 : 0.55}
+                opacity={planet.id === 'earth' ? 0.84 : 0.42}
                 depthWrite={false}
-                roughness={0.9}
+                roughness={0.92}
               />
             </mesh>
           )}
