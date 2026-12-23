@@ -6,11 +6,10 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
-export default function PostProcessing({ enabled = true }) {
+function PostProcessingComposer() {
   const { gl, scene, camera, size } = useThree();
 
   const composer = useMemo(() => {
-    if (!enabled) return null;
     try {
       const comp = new EffectComposer(gl);
       const renderPass = new RenderPass(scene, camera);
@@ -29,12 +28,7 @@ export default function PostProcessing({ enabled = true }) {
     } catch {
       return null;
     }
-  }, [enabled, gl, scene, camera]);
-
-  useEffect(() => {
-    gl.toneMapping = THREE.ACESFilmicToneMapping;
-    gl.toneMappingExposure = 1.05;
-  }, [gl]);
+  }, [gl, scene, camera]);
 
   useEffect(() => {
     if (composer) {
@@ -54,8 +48,25 @@ export default function PostProcessing({ enabled = true }) {
   useFrame(() => {
     if (composer) {
       composer.render();
+    } else {
+      gl.render(scene, camera);
     }
   }, 1);
 
   return null;
+}
+
+export default function PostProcessing({ enabled = true }) {
+  const { gl } = useThree();
+
+  useEffect(() => {
+    gl.toneMapping = THREE.ACESFilmicToneMapping;
+    gl.toneMappingExposure = 1.05;
+  }, [gl]);
+
+  // Only mount the priority-1 useFrame composer when enabled;
+  // when disabled (e.g. mobile), R3F's native render loop runs normally.
+  if (!enabled) return null;
+
+  return <PostProcessingComposer />;
 }
