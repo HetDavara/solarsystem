@@ -4,6 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SCENES } from '../animations/scrollAnimations';
 
 gsap.registerPlugin(ScrollTrigger);
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 export function useScrollProgress(containerRef, enabled = true) {
   const progressRef = useRef(0);
@@ -29,7 +30,11 @@ export function useScrollProgress(containerRef, enabled = true) {
       },
     });
 
+    const onOrientationOrResize = () => ScrollTrigger.refresh();
+    window.addEventListener('orientationchange', onOrientationOrResize);
+
     return () => {
+      window.removeEventListener('orientationchange', onOrientationOrResize);
       trigger.kill();
     };
   }, [containerRef, enabled]);

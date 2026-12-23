@@ -81,6 +81,7 @@ export default function Planet({
   overridePosition = null,
   scaleMultiplier = 1,
   isSelected = false,
+  isMobile = false,
 }) {
   const groupRef = useRef();
   const surfaceRef = useRef();
@@ -89,8 +90,8 @@ export default function Planet({
   const angleRef = useRef(planet.initialAngle);
   const [hovered, setHovered] = useState(false);
 
-  const textures = useMemo(() => getPlanetTextures(planet.id), [planet.id]);
-  const moonTextures = useMemo(() => getPlanetTextures('moon'), []);
+  const textures = useMemo(() => getPlanetTextures(planet.id, isMobile), [planet.id, isMobile]);
+  const moonTextures = useMemo(() => getPlanetTextures('moon', isMobile), [isMobile]);
 
   const atmosphereUniforms = useMemo(
     () => ({
@@ -204,7 +205,7 @@ export default function Planet({
               document.body.style.cursor = 'auto';
             }}
           >
-            <sphereGeometry args={[radius, 64, 64]} />
+            <sphereGeometry args={[radius, isMobile ? 40 : 64, isMobile ? 40 : 64]} />
             <meshStandardMaterial
               map={textures.map}
               bumpMap={textures.bumpMap || null}

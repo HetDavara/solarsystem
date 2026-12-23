@@ -10,7 +10,7 @@ import {
   SUN_VERTEX_SHADER,
 } from '../utils/shaders';
 
-export default function Sun({ onSelect, radius = SUN_DATA.visualRadius, showLabel = false }) {
+export default function Sun({ onSelect, radius = SUN_DATA.visualRadius, showLabel = false, isMobile = false }) {
   const sunRef = useRef();
   const flareRef = useRef();
   const prominenceRef = useRef();
@@ -122,7 +122,7 @@ export default function Sun({ onSelect, radius = SUN_DATA.visualRadius, showLabe
         distance={650}
         decay={0.16}
         color="#fff5e4"
-        castShadow
+        castShadow={!isMobile}
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
         shadow-bias={-0.0005}

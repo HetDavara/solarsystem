@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
@@ -36,6 +36,15 @@ export default function PlanetDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const planet = PLANET_MAP[id];
+  const [isMobile, setIsMobile] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth < 768
+  );
+
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, []);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -63,20 +72,26 @@ export default function PlanetDetails() {
   const nextPlanet = PLANETS[(idx + 1) % PLANETS.length];
 
   const scaleMultiplier = planet.id === 'jupiter' || planet.id === 'saturn' ? 1.15 : 2.1;
-  const camDist = planet.hasRings ? 15 : 9.5;
+  const baseCamDist = planet.hasRings ? 15 : 9.5;
+  const camDist = isMobile ? baseCamDist * 1.28 : baseCamDist;
 
   return (
     <div className="relative min-h-screen bg-[#02040a] text-white">
       {/* Fullscreen 3D Planet Showcase */}
-      <div className="fixed inset-0 z-0">
+      <div className="fixed inset-0 w-full h-[100dvh] z-0">
         <Canvas
-          dpr={[1, 2]}
-          shadows
-          camera={{ position: [camDist, camDist * 0.35, camDist], fov: 42, near: 0.1, far: 1500 }}
-          gl={{ antialias: true }}
+          dpr={isMobile ? [1, 1.5] : [1, 2]}
+          shadows={!isMobile}
+          camera={{
+            position: [camDist, camDist * 0.35, camDist],
+            fov: isMobile ? 54 : 42,
+            near: 0.1,
+            far: 1500,
+          }}
+          gl={{ antialias: true, powerPreference: 'high-performance' }}
         >
           <Suspense fallback={null}>
-            <SpaceBackground showAsteroidBelt={false} />
+            <SpaceBackground isMobile={isMobile} showAsteroidBelt={false} />
             <directionalLight position={[18, 8, 12]} intensity={2.7} color="#fff7ed" />
             <pointLight position={[-14, -6, -12]} intensity={0.9} color={planet.accentColor} />
             <ambientLight intensity={0.28} color="#334155" />
@@ -85,6 +100,7 @@ export default function PlanetDetails() {
               overridePosition={[0, 0, 0]}
               scaleMultiplier={scaleMultiplier}
               showOrbit={false}
+              isMobile={isMobile}
             />
             <CinematicEntrance targetDist={camDist} />
             <OrbitControls
@@ -94,7 +110,7 @@ export default function PlanetDetails() {
               minDistance={camDist * 0.55}
               maxDistance={camDist * 2.4}
             />
-            <PostProcessing />
+            <PostProcessing enabled={!isMobile} />
           </Suspense>
         </Canvas>
       </div>

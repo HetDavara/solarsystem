@@ -13,7 +13,7 @@ export default function CameraController({
   resetSignal = 0,
   reducedMotion = false,
 }) {
-  const { camera } = useThree();
+  const { camera, size } = useThree();
   const controlsRef = useRef();
   const currentLookAt = useRef(new THREE.Vector3(0, 0, 0));
   const desiredPos = useRef(new THREE.Vector3());
@@ -60,6 +60,7 @@ export default function CameraController({
   useFrame((state, delta) => {
     const smoothFactor = 1 - Math.exp(-delta * (reducedMotion ? 8 : 4.4));
     const time = state.clock.elapsedTime;
+    const isPortrait = size.width < size.height;
 
     if (mode === 'cinematic') {
       const p = THREE.MathUtils.clamp(scrollProgressRef?.current ?? 0, 0, 1);
@@ -88,6 +89,17 @@ export default function CameraController({
       offB.current.set(...sceneB.offset);
       const blendedOffset = offA.current.lerp(offB.current, t);
 
+      // Responsive portrait framing so planets stay visible inside narrow mobile screens
+      if (isPortrait) {
+        const isWideScene =
+          sceneA.id === 'intro' ||
+          sceneA.id === 'overview' ||
+          sceneB.id === 'intro' ||
+          sceneB.id === 'overview';
+        const distScale = isWideScene ? 1.48 : 1.32;
+        blendedOffset.multiplyScalar(distScale);
+      }
+
       // Subtle cinematic camera orbit sway
       if (!reducedMotion) {
         const swayAmp = THREE.MathUtils.lerp(sceneA.sway, sceneB.sway, t);
@@ -101,7 +113,8 @@ export default function CameraController({
       currentLookAt.current.lerp(desiredTarget.current, smoothFactor);
       camera.lookAt(currentLookAt.current);
 
-      const targetFov = THREE.MathUtils.lerp(sceneA.fov || 45, sceneB.fov || 45, t);
+      const baseFov = THREE.MathUtils.lerp(sceneA.fov || 45, sceneB.fov || 45, t);
+      const targetFov = isPortrait ? Math.min(66, baseFov + 14) : baseFov;
       if (Math.abs(camera.fov - targetFov) > 0.05) {
         camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, smoothFactor);
         camera.updateProjectionMatrix();
@@ -111,18 +124,25 @@ export default function CameraController({
 
     // Explore mode with OrbitControls
     if (mode === 'explore' && controlsRef.current) {
+      const targetExploreFov = isPortrait ? 58 : 45;
+      if (Math.abs(camera.fov - targetExploreFov) > 0.05) {
+        camera.fov = THREE.MathUtils.lerp(camera.fov, targetExploreFov, smoothFactor);
+        camera.updateProjectionMatrix();
+      }
+
       if (focusTargetId && focusTargetId !== 'overview') {
         getBodyPosition(focusTargetId, desiredTarget.current, time);
         controlsRef.current.target.lerp(desiredTarget.current, smoothFactor * 1.4);
 
         if (isTransitioningFocus.current) {
           const p = PLANET_MAP[focusTargetId];
-          const dist =
+          const baseDist =
             focusTargetId === 'sun'
               ? SUN_DATA.visualRadius * 3.0
               : p
               ? p.cameraDistance
               : 18;
+          const dist = isPortrait ? baseDist * 1.35 : baseDist;
           desiredPos.current
             .copy(desiredTarget.current)
             .add(new THREE.Vector3(dist * 0.72, dist * 0.38, dist * 0.85));
@@ -130,7 +150,11 @@ export default function CameraController({
         }
       } else if (isTransitioningFocus.current) {
         desiredTarget.current.set(0, 0, 0);
-        desiredPos.current.set(0, 88, 170);
+        if (isPortrait) {
+          desiredPos.current.set(0, 120, 225);
+        } else {
+          desiredPos.current.set(0, 88, 170);
+        }
         controlsRef.current.target.lerp(desiredTarget.current, smoothFactor * 1.2);
         camera.position.lerp(desiredPos.current, smoothFactor * 1.2);
       }

@@ -17,7 +17,9 @@ export default function Explore() {
   const [showLabels, setShowLabels] = useState(true);
   const [paused, setPaused] = useState(false);
   const [resetSignal, setResetSignal] = useState(0);
-  const [isMobile, setIsMobile] = useState(false);
+  const [isMobile, setIsMobile] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth < 768
+  );
 
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth < 768);
@@ -37,12 +39,17 @@ export default function Explore() {
   };
 
   return (
-    <div className="relative w-full h-screen overflow-hidden bg-[#02040a] text-white">
+    <div className="relative w-full h-[100dvh] overflow-hidden bg-[#02040a] text-white">
       {/* Fullscreen Interactive 3D Solar System */}
       <Canvas
         dpr={isMobile ? [1, 1.5] : [1, 2]}
-        shadows
-        camera={{ position: [0, 88, 170], fov: 45, near: 0.1, far: 2500 }}
+        shadows={!isMobile}
+        camera={{
+          position: isMobile ? [0, 120, 225] : [0, 88, 170],
+          fov: isMobile ? 58 : 45,
+          near: 0.1,
+          far: 2500,
+        }}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
       >
         <Suspense fallback={null}>

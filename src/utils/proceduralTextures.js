@@ -136,9 +136,9 @@ function drawCraters(ctx, width, height, count, seed, minR = 2, maxR = 26, darkA
 }
 
 // 1. MERCURY: Dark grey rocky regolith with subtle brown-grey mineral variations & dense craters
-function createMercuryTextures() {
-  const w = 1024;
-  const h = 512;
+function createMercuryTextures(scale = 1) {
+  const w = Math.round(1024 * scale);
+  const h = Math.round(512 * scale);
   const { canvas, ctx } = makeCanvas(w, h);
   const { canvas: bumpCanvas, ctx: bumpCtx } = makeCanvas(w, h);
   const noise = createNoise3D(101);
@@ -181,9 +181,9 @@ function createMercuryTextures() {
 }
 
 // 2. VENUS: Pale yellowish-white atmosphere with creamy golden clouds & subtle swirling chevrons
-function createVenusTextures() {
-  const w = 1024;
-  const h = 512;
+function createVenusTextures(scale = 1) {
+  const w = Math.round(1024 * scale);
+  const h = Math.round(512 * scale);
   const { canvas, ctx } = makeCanvas(w, h);
   const { canvas: cloudCanvas, ctx: cloudCtx } = makeCanvas(w, h);
   const noise = createNoise3D(202);
@@ -232,9 +232,9 @@ function createVenusTextures() {
 }
 
 // 3. EARTH: Realistic deep blue oceans, green/brown continents, white clouds & polar ice caps
-function createEarthTextures() {
-  const w = 1024;
-  const h = 512;
+function createEarthTextures(scale = 1) {
+  const w = Math.round(1024 * scale);
+  const h = Math.round(512 * scale);
   const { canvas, ctx } = makeCanvas(w, h);
   const { canvas: bumpCanvas, ctx: bumpCtx } = makeCanvas(w, h);
   const { canvas: roughCanvas, ctx: roughCtx } = makeCanvas(w, h);
@@ -349,9 +349,9 @@ function createEarthTextures() {
 }
 
 // 4. MARS: Rusty reddish-orange surface, dusty brown regions, dark rocky basalt & polar ice caps
-function createMarsTextures() {
-  const w = 1024;
-  const h = 512;
+function createMarsTextures(scale = 1) {
+  const w = Math.round(1024 * scale);
+  const h = Math.round(512 * scale);
   const { canvas, ctx } = makeCanvas(w, h);
   const { canvas: bumpCanvas, ctx: bumpCtx } = makeCanvas(w, h);
   const noise = createNoise3D(404);
@@ -414,9 +414,9 @@ function createMarsTextures() {
 }
 
 // 5. JUPITER: Cream, beige, tan & reddish-brown atmospheric bands + Great Red Spot
-function createJupiterTextures() {
-  const w = 1024;
-  const h = 512;
+function createJupiterTextures(scale = 1) {
+  const w = Math.round(1024 * scale);
+  const h = Math.round(512 * scale);
   const { canvas, ctx } = makeCanvas(w, h);
   const noise = createNoise3D(505);
   const img = ctx.createImageData(w, h);
@@ -478,9 +478,9 @@ function createJupiterTextures() {
 }
 
 // 6. SATURN: Pale golden-yellow body with subtle beige bands + cream/grey/golden rings
-function createSaturnTextures() {
-  const w = 1024;
-  const h = 512;
+function createSaturnTextures(scale = 1) {
+  const w = Math.round(1024 * scale);
+  const h = Math.round(512 * scale);
   const { canvas, ctx } = makeCanvas(w, h);
   const noise = createNoise3D(606);
   const img = ctx.createImageData(w, h);
@@ -627,9 +627,9 @@ function createUranusTextures() {
 }
 
 // 8. NEPTUNE: Deep blue to vivid azure with subtle atmospheric bands, Great Dark Spot & methane cirrus
-function createNeptuneTextures() {
-  const w = 1024;
-  const h = 512;
+function createNeptuneTextures(scale = 1) {
+  const w = Math.round(1024 * scale);
+  const h = Math.round(512 * scale);
   const { canvas, ctx } = makeCanvas(w, h);
   const noise = createNoise3D(808);
   const img = ctx.createImageData(w, h);
@@ -700,42 +700,46 @@ function createMoonTexture() {
   return { map: toTexture(canvas, true) };
 }
 
-export function getPlanetTextures(id) {
-  if (textureCache.has(id)) return textureCache.get(id);
+export function getPlanetTextures(id, isMobile = false) {
+  const cacheKey = isMobile ? `${id}:mobile` : id;
+  if (textureCache.has(cacheKey)) return textureCache.get(cacheKey);
+
+  // Use 512x256 on mobile to cut CPU generation time & VRAM by 4x without visible loss
+  const scale = isMobile ? 0.5 : 1;
 
   let result;
   switch (id) {
     case 'mercury':
-      result = createMercuryTextures();
+      result = createMercuryTextures(scale);
       break;
     case 'venus':
-      result = createVenusTextures();
+      result = createVenusTextures(scale);
       break;
     case 'earth':
-      result = createEarthTextures();
+      result = createEarthTextures(scale);
       break;
     case 'mars':
-      result = createMarsTextures();
+      result = createMarsTextures(scale);
       break;
     case 'jupiter':
-      result = createJupiterTextures();
+      result = createJupiterTextures(scale);
       break;
     case 'saturn':
-      result = createSaturnTextures();
+      result = createSaturnTextures(scale);
       break;
     case 'uranus':
       result = createUranusTextures();
       break;
     case 'neptune':
-      result = createNeptuneTextures();
+      result = createNeptuneTextures(scale);
       break;
     case 'moon':
       result = createMoonTexture();
       break;
     default:
-      result = createMercuryTextures();
+      result = createMercuryTextures(scale);
   }
 
-  textureCache.set(id, result);
+  textureCache.set(cacheKey, result);
   return result;
 }
