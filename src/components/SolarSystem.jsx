@@ -11,11 +11,12 @@ export default function SolarSystem({
   onSelectPlanet,
   planetPositionsRef,
   isMobile = false,
+  selectedId = null,
 }) {
   return (
     <group>
       <SpaceBackground isMobile={isMobile} showAsteroidBelt paused={paused} />
-      <Sun onSelect={onSelectPlanet} />
+      <Sun onSelect={onSelectPlanet} showLabel={showLabels} />
       {PLANETS.map((planet) => (
         <Planet
           key={planet.id}
@@ -26,6 +27,7 @@ export default function SolarSystem({
           orbitSpeedMultiplier={orbitSpeedMultiplier}
           onSelect={onSelectPlanet}
           planetPositionsRef={planetPositionsRef}
+          isSelected={selectedId === planet.id}
         />
       ))}
     </group>

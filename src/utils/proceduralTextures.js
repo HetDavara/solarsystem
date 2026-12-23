@@ -136,8 +136,11 @@ function createVenusTextures() {
   const w = 1024;
   const h = 512;
   const { canvas, ctx } = makeCanvas(w, h);
+  const { canvas: cloudCanvas, ctx: cloudCtx } = makeCanvas(w, h);
   const noise = createNoise2D(202);
+  const cloudNoise = createNoise2D(203);
   const img = ctx.createImageData(w, h);
+  const cImg = cloudCtx.createImageData(w, h);
 
   for (let y = 0; y < h; y++) {
     const ny = y / h;
@@ -157,13 +160,23 @@ function createVenusTextures() {
       img.data[idx + 1] = Math.min(255, Math.max(0, g));
       img.data[idx + 2] = Math.min(255, Math.max(0, b));
       img.data[idx + 3] = 255;
+
+      // Super-rotating sulfuric cloud veil
+      const cVal = cloudNoise(nx * 9 + Math.cos(ny * 10) * 0.5, ny * 12, 4);
+      const cAlpha = cVal > 0.44 ? Math.min(180, Math.floor((cVal - 0.44) * 320)) : 0;
+      cImg.data[idx] = 252;
+      cImg.data[idx + 1] = 228;
+      cImg.data[idx + 2] = 168;
+      cImg.data[idx + 3] = cAlpha;
     }
   }
   ctx.putImageData(img, 0, 0);
+  cloudCtx.putImageData(cImg, 0, 0);
 
   return {
     map: toTexture(canvas, true),
     bumpMap: toTexture(canvas, false),
+    cloudMap: toTexture(cloudCanvas, true),
   };
 }
 
@@ -324,6 +337,17 @@ function createMarsTextures() {
 
   drawCraters(ctx, w, h, 140, 405, 3, 24, 0.3);
   drawCraters(bumpCtx, w, h, 140, 405, 3, 24, 0.55);
+
+  // Valles Marineris canyon scar
+  ctx.save();
+  ctx.strokeStyle = 'rgba(72, 24, 16, 0.55)';
+  ctx.lineWidth = 6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(w * 0.32, h * 0.52);
+  ctx.bezierCurveTo(w * 0.38, h * 0.50, w * 0.44, h * 0.54, w * 0.51, h * 0.52);
+  ctx.stroke();
+  ctx.restore();
 
   return {
     map: toTexture(canvas, true),

@@ -2,11 +2,13 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Canvas } from '@react-three/fiber';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowUpRight, X } from 'lucide-react';
+import { ArrowUpRight, Sparkles, X } from 'lucide-react';
 import SolarSystem from '../components/SolarSystem';
 import CameraController from '../components/CameraController';
+import PostProcessing from '../components/PostProcessing';
 import NavigationControls from '../components/NavigationControls';
-import { PLANETS, PLANET_MAP } from '../data/planets';
+import SolarNavigator from '../components/SolarNavigator';
+import { PLANET_MAP } from '../data/planets';
 
 export default function Explore() {
   const planetPositionsRef = useRef({});
@@ -24,7 +26,10 @@ export default function Explore() {
     return () => window.removeEventListener('resize', check);
   }, []);
 
-  const selectedPlanet = selectedId && selectedId !== 'sun' ? PLANET_MAP[selectedId] : null;
+  const selectedPlanet =
+    selectedId && selectedId !== 'sun' && selectedId !== 'overview'
+      ? PLANET_MAP[selectedId]
+      : null;
 
   const handleReset = () => {
     setSelectedId(null);
@@ -45,9 +50,10 @@ export default function Explore() {
             showOrbits={showOrbits}
             showLabels={showLabels}
             paused={paused}
-            onSelectPlanet={(id) => setSelectedId(id === 'sun' ? null : id)}
+            onSelectPlanet={(id) => setSelectedId(id === 'sun' ? 'sun' : id)}
             planetPositionsRef={planetPositionsRef}
             isMobile={isMobile}
+            selectedId={selectedId}
           />
           <CameraController
             mode="explore"
@@ -55,35 +61,14 @@ export default function Explore() {
             focusTargetId={selectedId || 'overview'}
             resetSignal={resetSignal}
           />
+          <PostProcessing enabled={!isMobile} />
         </Suspense>
       </Canvas>
 
-      {/* Top-left Planet Selector Dock */}
-      <div className="fixed top-20 left-4 sm:left-6 z-20 flex flex-col gap-2 max-w-[calc(100vw-2rem)]">
+      {/* Top-left Mode Status */}
+      <div className="fixed top-20 left-4 sm:left-6 z-20 pointer-events-none">
         <div className="text-[10px] font-mono uppercase tracking-[0.22em] text-sky-300/90 px-1">
-          Interactive Orrery // Select Target
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {PLANETS.map((p) => {
-            const active = selectedId === p.id;
-            return (
-              <button
-                key={p.id}
-                onClick={() => setSelectedId(p.id)}
-                className={`px-3 py-1.5 rounded-full text-xs font-display tracking-[0.1em] uppercase transition-all flex items-center gap-1.5 ${
-                  active
-                    ? 'bg-white text-slate-950 font-semibold shadow-[0_0_20px_rgba(255,255,255,0.3)]'
-                    : 'glass-pill text-slate-200 hover:bg-white/15'
-                }`}
-              >
-                <span
-                  className="w-1.5 h-1.5 rounded-full"
-                  style={{ backgroundColor: p.accentColor }}
-                />
-                {p.name}
-              </button>
-            );
-          })}
+          Interactive Orrery // Click Any World
         </div>
       </div>
 
@@ -96,7 +81,7 @@ export default function Explore() {
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -24 }}
             transition={{ duration: 0.35 }}
-            className="fixed bottom-20 sm:bottom-6 left-4 sm:left-6 z-20 w-[calc(100vw-2rem)] sm:w-96 glass-panel rounded-2xl p-5 sm:p-6"
+            className="fixed bottom-24 sm:bottom-20 left-4 sm:left-6 z-20 w-[calc(100vw-2rem)] sm:w-96 glass-panel rounded-2xl p-5 sm:p-6"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -104,7 +89,7 @@ export default function Explore() {
                   className="text-[10px] font-mono uppercase tracking-[0.2em]"
                   style={{ color: selectedPlanet.accentColor }}
                 >
-                  {selectedPlanet.category}
+                  0{selectedPlanet.order} // {selectedPlanet.category}
                 </div>
                 <h2 className="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">
                   {selectedPlanet.name}
@@ -146,14 +131,27 @@ export default function Explore() {
               </div>
             </div>
 
-            <div className="mt-5">
+            {selectedPlanet.facts?.[0] && (
+              <div className="mt-3.5 pt-3 border-t border-white/10 flex gap-2 text-[11px] text-slate-300">
+                <Sparkles className="w-3.5 h-3.5 text-sky-400 shrink-0 mt-0.5" />
+                <span>{selectedPlanet.facts[0]}</span>
+              </div>
+            )}
+
+            <div className="mt-5 flex items-center gap-2">
               <Link
                 to={`/planet/${selectedPlanet.id}`}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-white text-slate-950 font-display text-xs font-semibold tracking-[0.15em] uppercase hover:bg-sky-300 transition-all"
+                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-white text-slate-950 font-display text-xs font-semibold tracking-[0.15em] uppercase hover:bg-sky-300 transition-all"
               >
                 View Details
                 <ArrowUpRight className="w-4 h-4" />
               </Link>
+              <button
+                onClick={handleReset}
+                className="px-4 py-2.5 rounded-full glass-pill text-xs font-display tracking-[0.12em] uppercase text-slate-200 hover:bg-white/15 transition-all"
+              >
+                Overview
+              </button>
             </div>
           </motion.div>
         )}
@@ -169,6 +167,14 @@ export default function Explore() {
         paused={paused}
         onTogglePause={() => setPaused((v) => !v)}
         onResetCamera={handleReset}
+      />
+
+      <SolarNavigator
+        selectedId={selectedId}
+        onSelectPlanet={(id) => setSelectedId(id)}
+        onReturnOverview={handleReset}
+        paused={paused}
+        onTogglePause={() => setPaused((v) => !v)}
       />
     </div>
   );

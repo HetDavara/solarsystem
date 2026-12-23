@@ -19,7 +19,9 @@ function Moon({ moon, paused, moonTexture }) {
         Math.sin(angleRef.current * 0.5) * 0.12,
         Math.sin(angleRef.current) * moon.orbitRadius
       );
-      moonRef.current.rotation.y += delta * 0.2;
+      if (!paused) {
+        moonRef.current.rotation.y += delta * 0.2;
+      }
     }
   });
 
@@ -60,7 +62,7 @@ function PlanetaryRings({ innerRadius, outerRadius, ringMap, subtle = false }) {
         transparent
         opacity={subtle ? 0.45 : 0.94}
         side={THREE.DoubleSide}
-        roughness={0.75}
+        roughness={0.72}
         metalness={0.08}
         depthWrite={false}
       />
@@ -78,10 +80,12 @@ export default function Planet({
   planetPositionsRef,
   overridePosition = null,
   scaleMultiplier = 1,
+  isSelected = false,
 }) {
   const groupRef = useRef();
   const surfaceRef = useRef();
   const cloudsRef = useRef();
+  const highlightRingRef = useRef();
   const angleRef = useRef(planet.initialAngle);
   const [hovered, setHovered] = useState(false);
 
@@ -92,6 +96,8 @@ export default function Planet({
     () => ({
       uColor: { value: new THREE.Color(planet.atmosphereColor || '#60a5fa') },
       uIntensity: { value: planet.atmosphereIntensity || 0.6 },
+      uSunPosition: { value: new THREE.Vector3(0, 0, 0) },
+      uHoverBoost: { value: 0 },
     }),
     [planet.atmosphereColor, planet.atmosphereIntensity]
   );
@@ -107,7 +113,7 @@ export default function Planet({
     return pts;
   }, [planet.orbitRadius, showOrbit, overridePosition]);
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     if (!overridePosition) {
       if (!paused) {
         angleRef.current += delta * planet.orbitSpeed * 0.28 * orbitSpeedMultiplier;
@@ -131,22 +137,38 @@ export default function Planet({
       surfaceRef.current.rotation.y += delta * planet.rotationSpeed * 0.55;
     }
     if (cloudsRef.current && !paused) {
-      cloudsRef.current.rotation.y += delta * (planet.rotationSpeed * 0.72);
+      const cloudSpeed = planet.id === 'venus' ? -0.35 : planet.rotationSpeed * 0.72;
+      cloudsRef.current.rotation.y += delta * cloudSpeed;
+    }
+
+    // Smooth atmospheric hover boost
+    const targetBoost = hovered || isSelected ? 0.55 : 0;
+    atmosphereUniforms.uHoverBoost.value = THREE.MathUtils.lerp(
+      atmosphereUniforms.uHoverBoost.value,
+      targetBoost,
+      1 - Math.exp(-delta * 8)
+    );
+
+    if (highlightRingRef.current) {
+      highlightRingRef.current.rotation.z = state.clock.elapsedTime * 0.5;
+      const s = 1 + Math.sin(state.clock.elapsedTime * 3) * 0.02;
+      highlightRingRef.current.scale.setScalar(s);
     }
   });
 
   const radius = planet.visualRadius * scaleMultiplier;
   const tiltRad = THREE.MathUtils.degToRad(planet.axialTilt || 0);
+  const highlighted = hovered || isSelected;
 
   return (
     <>
       {showOrbit && !overridePosition && orbitPoints.length > 0 && (
         <Line
           points={orbitPoints}
-          color={hovered ? planet.accentColor : '#334155'}
-          lineWidth={hovered ? 1.5 : 0.8}
+          color={highlighted ? planet.accentColor : '#334155'}
+          lineWidth={highlighted ? 1.8 : 0.8}
           transparent
-          opacity={hovered ? 0.65 : 0.28}
+          opacity={highlighted ? 0.75 : 0.28}
         />
       )}
 
@@ -186,33 +208,39 @@ export default function Planet({
             <meshStandardMaterial
               map={textures.map}
               bumpMap={textures.bumpMap || null}
-              bumpScale={planet.id === 'mercury' || planet.id === 'mars' ? 0.045 : 0.02}
+              bumpScale={planet.id === 'mercury' || planet.id === 'mars' ? 0.05 : 0.022}
               roughnessMap={textures.roughnessMap || null}
-              roughness={planet.id === 'earth' ? 0.75 : 0.85}
-              metalness={0.05}
+              roughness={planet.id === 'earth' ? 0.72 : 0.85}
+              metalness={0.06}
               emissiveMap={textures.nightMap || null}
-              emissive={planet.id === 'earth' ? new THREE.Color('#ffbe6b') : new THREE.Color('#000000')}
-              emissiveIntensity={planet.id === 'earth' ? 0.85 : 0}
+              emissive={
+                planet.id === 'earth'
+                  ? new THREE.Color('#ffbe6b')
+                  : hovered
+                  ? new THREE.Color(planet.accentColor)
+                  : new THREE.Color('#000000')
+              }
+              emissiveIntensity={planet.id === 'earth' ? 0.9 : hovered ? 0.12 : 0}
             />
           </mesh>
 
-          {/* Earth Animated Cloud Layer */}
-          {planet.id === 'earth' && textures.cloudMap && (
-            <mesh ref={cloudsRef} scale={1.018}>
+          {/* Animated Cloud Layer (Earth & Venus) */}
+          {(planet.id === 'earth' || planet.id === 'venus') && textures.cloudMap && (
+            <mesh ref={cloudsRef} scale={planet.id === 'earth' ? 1.018 : 1.014}>
               <sphereGeometry args={[radius, 48, 48]} />
               <meshStandardMaterial
                 map={textures.cloudMap}
                 transparent
-                opacity={0.85}
+                opacity={planet.id === 'earth' ? 0.86 : 0.55}
                 depthWrite={false}
                 roughness={0.9}
               />
             </mesh>
           )}
 
-          {/* Atmospheric Fresnel Glow */}
-          {planet.hasAtmosphere && (
-            <mesh scale={1.075}>
+          {/* Atmospheric Scattering Fresnel Glow */}
+          {(planet.hasAtmosphere || hovered) && (
+            <mesh scale={1.08}>
               <sphereGeometry args={[radius, 48, 48]} />
               <shaderMaterial
                 vertexShader={ATMOSPHERE_VERTEX_SHADER}
@@ -237,6 +265,21 @@ export default function Planet({
           )}
         </group>
 
+        {/* Subtle Animated Hover / Selection Highlight Ring */}
+        {highlighted && !overridePosition && (
+          <mesh ref={highlightRingRef} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[radius * 1.38, radius * 1.44, 64]} />
+            <meshBasicMaterial
+              color={planet.accentColor}
+              transparent
+              opacity={isSelected ? 0.72 : 0.5}
+              side={THREE.DoubleSide}
+              blending={THREE.AdditiveBlending}
+              depthWrite={false}
+            />
+          </mesh>
+        )}
+
         {/* Moons */}
         {planet.moons?.map((moon) => (
           <Moon
@@ -254,12 +297,16 @@ export default function Planet({
         {/* Floating Label */}
         {(showLabel || hovered) && (
           <Html
-            position={[0, radius + 0.9, 0]}
+            position={[0, radius + 0.95, 0]}
             center
             distanceFactor={38}
             style={{ pointerEvents: 'none' }}
           >
-            <div className="px-2.5 py-1 rounded-full glass-pill text-[11px] font-display tracking-[0.18em] uppercase text-white/95 whitespace-nowrap flex items-center gap-1.5 shadow-lg">
+            <div
+              className={`px-2.5 py-1 rounded-full glass-pill text-[11px] font-display tracking-[0.18em] uppercase text-white/95 whitespace-nowrap flex items-center gap-1.5 shadow-lg transition-transform duration-200 ${
+                hovered ? 'scale-110 border-white/30' : ''
+              }`}
+            >
               <span
                 className="w-1.5 h-1.5 rounded-full"
                 style={{ backgroundColor: planet.accentColor }}

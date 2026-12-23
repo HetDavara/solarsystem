@@ -21,7 +21,6 @@ export const SUN_FRAGMENT_SHADER = /* glsl */ `
   varying vec3 vPosition;
   varying vec3 vViewDir;
 
-  // 3D Simplex-like hash noise for animated solar plasma
   float hash(vec3 p) {
     p = fract(p * 0.3183099 + 0.1);
     p *= 17.0;
@@ -46,42 +45,102 @@ export const SUN_FRAGMENT_SHADER = /* glsl */ `
     float a = 0.5;
     for (int i = 0; i < 5; i++) {
       v += a * noise(p);
-      p = p * 2.03 + vec3(0.17, 0.31, 0.23);
+      p = p * 2.04 + vec3(0.17, 0.31, 0.23);
       a *= 0.5;
     }
     return v;
   }
 
   void main() {
-    vec3 pos = normalize(vPosition) * 3.2;
-    float n1 = fbm(pos + vec3(uTime * 0.12, -uTime * 0.08, uTime * 0.05));
-    float n2 = fbm(pos * 2.2 - vec3(uTime * 0.18, uTime * 0.14, 0.0) + n1 * 1.4);
-    float plasma = clamp(n1 * 0.55 + n2 * 0.55, 0.0, 1.0);
+    vec3 pos = normalize(vPosition) * 3.4;
+    float n1 = fbm(pos + vec3(uTime * 0.11, -uTime * 0.08, uTime * 0.05));
+    float n2 = fbm(pos * 2.4 - vec3(uTime * 0.17, uTime * 0.13, 0.0) + n1 * 1.45);
+    float granules = noise(pos * 8.5 + uTime * 0.25) * 0.12;
+    float plasma = clamp(n1 * 0.52 + n2 * 0.52 + granules, 0.0, 1.0);
 
-    vec3 deepRed = vec3(0.75, 0.14, 0.02);
-    vec3 brightOrange = vec3(1.0, 0.45, 0.06);
-    vec3 hotYellow = vec3(1.0, 0.88, 0.42);
-    vec3 whiteCore = vec3(1.0, 0.98, 0.88);
+    vec3 sunspot = vec3(0.42, 0.06, 0.01);
+    vec3 deepRed = vec3(0.82, 0.16, 0.02);
+    vec3 brightOrange = vec3(1.0, 0.48, 0.07);
+    vec3 hotYellow = vec3(1.0, 0.90, 0.46);
+    vec3 whiteCore = vec3(1.0, 0.99, 0.92);
 
-    vec3 col = mix(deepRed, brightOrange, smoothstep(0.2, 0.55, plasma));
-    col = mix(col, hotYellow, smoothstep(0.5, 0.8, plasma));
-    col = mix(col, whiteCore, smoothstep(0.82, 0.98, plasma));
+    vec3 col = mix(sunspot, deepRed, smoothstep(0.12, 0.32, plasma));
+    col = mix(col, brightOrange, smoothstep(0.32, 0.58, plasma));
+    col = mix(col, hotYellow, smoothstep(0.58, 0.82, plasma));
+    col = mix(col, whiteCore, smoothstep(0.84, 0.98, plasma));
 
-    // Limb darkening + fiery rim
+    // Limb darkening + fiery chromosphere rim
     float ndotv = max(dot(normalize(vNormal), normalize(vViewDir)), 0.0);
-    float rim = pow(1.0 - ndotv, 2.5);
-    col += vec3(1.0, 0.42, 0.08) * rim * 0.65;
+    float limbDark = mix(0.68, 1.08, pow(ndotv, 0.45));
+    float rim = pow(1.0 - ndotv, 2.8);
+    col = col * limbDark + vec3(1.0, 0.42, 0.08) * rim * 0.85;
 
-    gl_FragColor = vec4(col * 1.25, 1.0);
+    // HDR output for selective bloom on solar highlights
+    gl_FragColor = vec4(col * 1.4, 1.0);
+  }
+`;
+
+export const CORONA_VERTEX_SHADER = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+  varying vec3 vLocalPos;
+
+  void main() {
+    vNormal = normalize(normalMatrix * normal);
+    vLocalPos = normalize(position);
+    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+    vViewDir = normalize(-mvPosition.xyz);
+    gl_Position = projectionMatrix * mvPosition;
+  }
+`;
+
+export const CORONA_FRAGMENT_SHADER = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uIntensity;
+  uniform float uTime;
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+  varying vec3 vLocalPos;
+
+  float hash(vec3 p) {
+    p = fract(p * 0.3183099 + 0.1);
+    p *= 17.0;
+    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+  }
+
+  float noise(vec3 x) {
+    vec3 i = floor(x);
+    vec3 f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x),
+          mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+      mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
+          mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y),
+      f.z
+    );
+  }
+
+  void main() {
+    float viewDot = dot(normalize(vNormal), normalize(vViewDir));
+    float fresnel = pow(clamp(0.75 - viewDot, 0.0, 1.0), 3.0);
+    float streamer = 0.72 + 0.45 * noise(vLocalPos * 5.0 + vec3(uTime * 0.25, -uTime * 0.18, uTime * 0.12));
+    float alpha = fresnel * uIntensity * streamer;
+    gl_FragColor = vec4(uColor * 1.35, clamp(alpha, 0.0, 1.0));
   }
 `;
 
 export const ATMOSPHERE_VERTEX_SHADER = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vViewDir;
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNormal;
 
   void main() {
     vNormal = normalize(normalMatrix * normal);
+    vec4 worldPos = modelMatrix * vec4(position, 1.0);
+    vWorldPos = worldPos.xyz;
+    vWorldNormal = normalize(mat3(modelMatrix) * normal);
     vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
     vViewDir = normalize(-mvPosition.xyz);
     gl_Position = projectionMatrix * mvPosition;
@@ -91,12 +150,56 @@ export const ATMOSPHERE_VERTEX_SHADER = /* glsl */ `
 export const ATMOSPHERE_FRAGMENT_SHADER = /* glsl */ `
   uniform vec3 uColor;
   uniform float uIntensity;
+  uniform vec3 uSunPosition;
+  uniform float uHoverBoost;
   varying vec3 vNormal;
   varying vec3 vViewDir;
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNormal;
 
   void main() {
     float viewDot = dot(normalize(vNormal), normalize(vViewDir));
-    float fresnel = pow(clamp(0.72 - viewDot, 0.0, 1.0), 3.2);
-    gl_FragColor = vec4(uColor, fresnel * uIntensity);
+    float fresnel = pow(clamp(0.72 - viewDot, 0.0, 1.0), 3.1);
+
+    // Directional solar scattering: brighter on the sunlit hemisphere
+    vec3 sunDir = normalize(uSunPosition - vWorldPos);
+    float sunDot = dot(normalize(vWorldNormal), sunDir);
+    float dayFactor = smoothstep(-0.35, 0.65, sunDot);
+    float scatter = mix(0.22, 1.18, dayFactor) + uHoverBoost;
+
+    gl_FragColor = vec4(uColor, clamp(fresnel * uIntensity * scatter, 0.0, 1.0));
+  }
+`;
+
+export const STAR_VERTEX_SHADER = /* glsl */ `
+  attribute float aSize;
+  attribute float aPhase;
+  uniform float uTime;
+  uniform float uPixelRatio;
+  varying vec3 vColor;
+  varying float vTwinkle;
+
+  void main() {
+    vColor = color;
+    vTwinkle = 0.72 + 0.28 * sin(uTime * 1.4 + aPhase);
+    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+    gl_PointSize = aSize * uPixelRatio * (380.0 / max(-mvPosition.z, 1.0));
+    gl_PointSize = clamp(gl_PointSize, 0.8, 7.5);
+    gl_Position = projectionMatrix * mvPosition;
+  }
+`;
+
+export const STAR_FRAGMENT_SHADER = /* glsl */ `
+  varying vec3 vColor;
+  varying float vTwinkle;
+
+  void main() {
+    vec2 center = gl_PointCoord - vec2(0.5);
+    float dist = length(center);
+    if (dist > 0.5) discard;
+
+    float core = smoothstep(0.5, 0.05, dist);
+    float halo = pow(core, 2.2);
+    gl_FragColor = vec4(vColor * (1.15 * vTwinkle), halo * vTwinkle);
   }
 `;

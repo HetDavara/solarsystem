@@ -33,6 +33,9 @@ export default function Navbar() {
           const ctx = new AudioCtx();
           const osc1 = ctx.createOscillator();
           const osc2 = ctx.createOscillator();
+          const osc3 = ctx.createOscillator();
+          const lfo = ctx.createOscillator();
+          const lfoGain = ctx.createGain();
           const filter = ctx.createBiquadFilter();
           const gain = ctx.createGain();
 
@@ -40,26 +43,37 @@ export default function Navbar() {
           osc1.frequency.value = 55; // A1 deep space hum
           osc2.type = 'triangle';
           osc2.frequency.value = 82.41; // E2 harmonic fifth
+          osc3.type = 'sine';
+          osc3.frequency.value = 110; // A2 subtle octave shimmer
 
           filter.type = 'lowpass';
-          filter.frequency.value = 180;
+          filter.frequency.value = 190;
 
-          gain.gain.value = 0.04;
+          lfo.type = 'sine';
+          lfo.frequency.value = 0.08;
+          lfoGain.gain.value = 55;
+          lfo.connect(lfoGain);
+          lfoGain.connect(filter.frequency);
+
+          gain.gain.value = 0.035;
 
           osc1.connect(filter);
           osc2.connect(filter);
+          osc3.connect(filter);
           filter.connect(gain);
           gain.connect(ctx.destination);
 
           osc1.start();
           osc2.start();
+          osc3.start();
+          lfo.start();
 
           audioCtxRef.current = ctx;
           gainRef.current = gain;
         } else if (audioCtxRef.current.state === 'suspended') {
           audioCtxRef.current.resume();
         }
-        if (gainRef.current) gainRef.current.gain.value = 0.04;
+        if (gainRef.current) gainRef.current.gain.value = 0.035;
         setSoundOn(true);
       } catch {
         setSoundOn(false);

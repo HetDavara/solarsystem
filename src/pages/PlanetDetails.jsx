@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, Compass, Sparkles } from 'lucide-react';
 import * as THREE from 'three';
 import Planet from '../components/Planet';
 import SpaceBackground from '../components/SpaceBackground';
+import PostProcessing from '../components/PostProcessing';
 import { PLANETS, PLANET_MAP } from '../data/planets';
 
 function CinematicEntrance({ targetDist }) {
@@ -76,7 +77,8 @@ export default function PlanetDetails() {
         >
           <Suspense fallback={null}>
             <SpaceBackground showAsteroidBelt={false} />
-            <directionalLight position={[18, 8, 12]} intensity={2.6} color="#fff7ed" />
+            <directionalLight position={[18, 8, 12]} intensity={2.7} color="#fff7ed" />
+            <pointLight position={[-14, -6, -12]} intensity={0.9} color={planet.accentColor} />
             <ambientLight intensity={0.28} color="#334155" />
             <Planet
               planet={planet}
@@ -92,6 +94,7 @@ export default function PlanetDetails() {
               minDistance={camDist * 0.55}
               maxDistance={camDist * 2.4}
             />
+            <PostProcessing />
           </Suspense>
         </Canvas>
       </div>

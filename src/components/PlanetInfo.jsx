@@ -13,7 +13,9 @@ export default function PlanetInfo({
   const isIntro = scene.id === 'intro';
   const isOverview = scene.id === 'overview';
   const isSun = scene.id === 'sun';
-  const planet = !isIntro && !isOverview && !isSun ? PLANET_MAP[scene.id] : null;
+  const isAsteroidBelt = scene.id === 'asteroid-belt';
+  const planet =
+    !isIntro && !isOverview && !isSun && !isAsteroidBelt ? PLANET_MAP[scene.id] : null;
 
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-5 sm:p-8 md:p-12 pt-24 sm:pt-28">
@@ -91,6 +93,40 @@ export default function PlanetInfo({
               <div>
                 <div className="text-slate-400 font-mono text-[10px] uppercase">Diameter</div>
                 <div className="text-white font-medium mt-0.5">~1.39 million km</div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+
+        {isAsteroidBelt && (
+          <motion.div
+            key="asteroid-belt"
+            initial={{ opacity: 0, x: -24 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -16 }}
+            transition={{ duration: 0.55 }}
+            className="mt-auto mb-6 max-w-md glass-panel rounded-2xl p-6 pointer-events-auto"
+          >
+            <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-amber-300 mb-1">
+              04.5 // Main Belt Region
+            </div>
+            <h2 className="font-display text-3xl sm:text-4xl font-bold text-white">
+              Asteroid Belt
+            </h2>
+            <p className="text-xs font-mono text-slate-300/80 mt-0.5">
+              Primordial Remnants Between Mars &amp; Jupiter
+            </p>
+            <p className="mt-3 text-sm text-slate-300 leading-relaxed">
+              A vast torus of rocky and metallic planetesimals orbiting between 2.2 and 3.2 AU, sculpted by Jupiter’s gravitational resonances.
+            </p>
+            <div className="mt-4 grid grid-cols-2 gap-3 pt-4 border-t border-white/10 text-xs">
+              <div>
+                <div className="text-slate-400 font-mono text-[10px] uppercase">Location</div>
+                <div className="text-white font-medium mt-0.5">2.2 – 3.2 AU</div>
+              </div>
+              <div>
+                <div className="text-slate-400 font-mono text-[10px] uppercase">Largest Body</div>
+                <div className="text-white font-medium mt-0.5">Ceres (940 km)</div>
               </div>
             </div>
           </motion.div>

@@ -13,7 +13,7 @@ export default function NavigationControls({
   allowModeSwitch = true,
 }) {
   return (
-    <div className="fixed bottom-5 right-5 z-30 flex flex-wrap items-center justify-end gap-2">
+    <div className="fixed top-20 right-4 sm:right-6 z-30 flex flex-col items-end gap-2">
       {allowModeSwitch && (
         <button
           onClick={onToggleMode}
