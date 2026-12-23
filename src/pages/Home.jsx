@@ -12,6 +12,8 @@ import NavigationControls from '../components/NavigationControls';
 import SolarNavigator from '../components/SolarNavigator';
 import { useScrollProgress } from '../hooks/useScrollProgress';
 import { PLANET_MAP } from '../data/planets';
+import { SCENES } from '../animations/scrollAnimations';
+import { useSpaceAudio } from '../audio/AudioContext';
 
 export default function Home() {
   const scrollContainerRef = useRef(null);
@@ -46,6 +48,17 @@ export default function Home() {
     scrollContainerRef,
     mode === 'cinematic'
   );
+
+  const { setActiveBodyId } = useSpaceAudio();
+
+  useEffect(() => {
+    if (mode === 'cinematic') {
+      const scene = SCENES[activeSceneIndex];
+      setActiveBodyId(scene?.id || 'intro');
+    } else {
+      setActiveBodyId(focusTargetId || 'overview');
+    }
+  }, [mode, activeSceneIndex, focusTargetId, setActiveBodyId]);
 
   const handleSelectPlanet = (id) => {
     if (mode === 'cinematic') {

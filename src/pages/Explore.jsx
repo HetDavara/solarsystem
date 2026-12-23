@@ -9,6 +9,7 @@ import PostProcessing from '../components/PostProcessing';
 import NavigationControls from '../components/NavigationControls';
 import SolarNavigator from '../components/SolarNavigator';
 import { PLANET_MAP } from '../data/planets';
+import { useSpaceAudio } from '../audio/AudioContext';
 
 export default function Explore() {
   const planetPositionsRef = useRef({});
@@ -20,6 +21,12 @@ export default function Explore() {
   const [isMobile, setIsMobile] = useState(
     () => typeof window !== 'undefined' && window.innerWidth < 768
   );
+
+  const { setActiveBodyId } = useSpaceAudio();
+
+  useEffect(() => {
+    setActiveBodyId(selectedId || 'overview');
+  }, [selectedId, setActiveBodyId]);
 
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth < 768);

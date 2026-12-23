@@ -9,6 +9,7 @@ import Planet from '../components/Planet';
 import SpaceBackground from '../components/SpaceBackground';
 import PostProcessing from '../components/PostProcessing';
 import { PLANETS, PLANET_MAP } from '../data/planets';
+import { useSpaceAudio } from '../audio/AudioContext';
 
 function CinematicEntrance({ targetDist }) {
   const { camera } = useThree();
@@ -45,6 +46,12 @@ export default function PlanetDetails() {
     window.addEventListener('resize', check);
     return () => window.removeEventListener('resize', check);
   }, []);
+
+  const { setActiveBodyId } = useSpaceAudio();
+
+  useEffect(() => {
+    if (planet?.id) setActiveBodyId(planet.id);
+  }, [planet?.id, setActiveBodyId]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });

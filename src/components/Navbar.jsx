@@ -1,17 +1,37 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, Maximize2, Menu, Minimize2, Volume2, VolumeX, X } from 'lucide-react';
+import {
+  ChevronDown,
+  Maximize2,
+  Menu,
+  Minimize2,
+  SlidersHorizontal,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
 import { PLANETS } from '../data/planets';
+import { useSpaceAudio } from '../audio/AudioContext';
 
 export default function Navbar() {
   const location = useLocation();
   const [planetsOpen, setPlanetsOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [soundOn, setSoundOn] = useState(false);
+  const [audioPanelOpen, setAudioPanelOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const audioCtxRef = useRef(null);
-  const gainRef = useRef(null);
+
+  const {
+    soundOn,
+    toggleSound,
+    masterVolume,
+    setMasterVolume,
+    ambientVolume,
+    setAmbientVolume,
+    planetVolume,
+    setPlanetVolume,
+    activeLabel,
+  } = useSpaceAudio();
 
   useEffect(() => {
     setPlanetsOpen(false);
@@ -23,68 +43,6 @@ export default function Navbar() {
     document.addEventListener('fullscreenchange', onFs);
     return () => document.removeEventListener('fullscreenchange', onFs);
   }, []);
-
-  // Gentle procedural Web Audio deep-space ambient pad (off by default)
-  const toggleSound = () => {
-    if (!soundOn) {
-      try {
-        if (!audioCtxRef.current) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          const ctx = new AudioCtx();
-          const osc1 = ctx.createOscillator();
-          const osc2 = ctx.createOscillator();
-          const osc3 = ctx.createOscillator();
-          const lfo = ctx.createOscillator();
-          const lfoGain = ctx.createGain();
-          const filter = ctx.createBiquadFilter();
-          const gain = ctx.createGain();
-
-          osc1.type = 'sine';
-          osc1.frequency.value = 55; // A1 deep space hum
-          osc2.type = 'triangle';
-          osc2.frequency.value = 82.41; // E2 harmonic fifth
-          osc3.type = 'sine';
-          osc3.frequency.value = 110; // A2 subtle octave shimmer
-
-          filter.type = 'lowpass';
-          filter.frequency.value = 190;
-
-          lfo.type = 'sine';
-          lfo.frequency.value = 0.08;
-          lfoGain.gain.value = 55;
-          lfo.connect(lfoGain);
-          lfoGain.connect(filter.frequency);
-
-          gain.gain.value = 0.035;
-
-          osc1.connect(filter);
-          osc2.connect(filter);
-          osc3.connect(filter);
-          filter.connect(gain);
-          gain.connect(ctx.destination);
-
-          osc1.start();
-          osc2.start();
-          osc3.start();
-          lfo.start();
-
-          audioCtxRef.current = ctx;
-          gainRef.current = gain;
-        } else if (audioCtxRef.current.state === 'suspended') {
-          audioCtxRef.current.resume();
-        }
-        if (gainRef.current) gainRef.current.gain.value = 0.035;
-        setSoundOn(true);
-      } catch {
-        setSoundOn(false);
-      }
-    } else {
-      if (audioCtxRef.current && audioCtxRef.current.state === 'running') {
-        audioCtxRef.current.suspend();
-      }
-      setSoundOn(false);
-    }
-  };
 
   const toggleFullscreen = async () => {
     try {
@@ -177,18 +135,32 @@ export default function Navbar() {
         </div>
 
         {/* Utility Toggles */}
-        <div className="flex items-center gap-1.5">
+        <div className="relative flex items-center gap-1">
           <button
             onClick={toggleSound}
-            className="p-2 rounded-full hover:bg-white/10 text-slate-300 hover:text-white transition-colors"
-            title={soundOn ? 'Mute ambient space audio' : 'Enable ambient space audio'}
-            aria-label={soundOn ? 'Mute ambient space audio' : 'Enable ambient space audio'}
+            className={`p-2 rounded-full transition-colors ${
+              soundOn
+                ? 'bg-sky-400/15 text-sky-300 hover:bg-sky-400/25'
+                : 'hover:bg-white/10 text-slate-300 hover:text-white'
+            }`}
+            title={soundOn ? 'Mute cosmic audio' : 'Enable cosmic & planetary audio'}
+            aria-label={soundOn ? 'Mute cosmic audio' : 'Enable cosmic & planetary audio'}
+            aria-pressed={soundOn}
           >
-            {soundOn ? (
-              <Volume2 className="w-4 h-4 text-sky-400" />
-            ) : (
-              <VolumeX className="w-4 h-4" />
-            )}
+            {soundOn ? <Volume2 className="w-4 h-4 text-sky-400" /> : <VolumeX className="w-4 h-4" />}
+          </button>
+
+          <button
+            onClick={() => setAudioPanelOpen((v) => !v)}
+            className={`p-2 rounded-full transition-colors ${
+              audioPanelOpen
+                ? 'bg-white/15 text-sky-300'
+                : 'hover:bg-white/10 text-slate-400 hover:text-white'
+            }`}
+            title="Audio settings"
+            aria-label="Audio settings"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
           </button>
 
           <button
@@ -207,6 +179,96 @@ export default function Navbar() {
           >
             {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
+
+          {/* Minimal Audio Settings Popover */}
+          <AnimatePresence>
+            {audioPanelOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                transition={{ duration: 0.18 }}
+                className="absolute right-0 top-12 w-72 glass-panel rounded-2xl p-4 space-y-3.5 shadow-2xl"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-sky-300">
+                    Space Audio
+                  </span>
+                  <button
+                    onClick={toggleSound}
+                    className={`px-2.5 py-1 rounded-full text-[10px] font-display uppercase tracking-wider transition-all ${
+                      soundOn
+                        ? 'bg-sky-400 text-slate-950 font-semibold'
+                        : 'bg-white/10 text-slate-300 hover:bg-white/20'
+                    }`}
+                  >
+                    {soundOn ? 'Active' : 'Muted'}
+                  </button>
+                </div>
+
+                <div className="text-[11px] text-slate-300 bg-white/5 rounded-xl px-3 py-2 border border-white/10">
+                  <div className="text-[9px] font-mono uppercase tracking-wider text-slate-400">
+                    Current Soundscape
+                  </div>
+                  <div className="text-white/95 font-medium truncate mt-0.5">{activeLabel}</div>
+                </div>
+
+                <div className="space-y-2.5 text-[11px]">
+                  <label className="block">
+                    <div className="flex justify-between font-mono text-slate-300 mb-1">
+                      <span>Master</span>
+                      <span>{Math.round(masterVolume * 100)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.01"
+                      value={masterVolume}
+                      onChange={(e) => setMasterVolume(parseFloat(e.target.value))}
+                      className="w-full accent-sky-400 h-1 bg-white/15 rounded-lg cursor-pointer"
+                    />
+                  </label>
+
+                  <label className="block">
+                    <div className="flex justify-between font-mono text-slate-300 mb-1">
+                      <span>Deep-Space Ambience</span>
+                      <span>{Math.round(ambientVolume * 100)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.01"
+                      value={ambientVolume}
+                      onChange={(e) => setAmbientVolume(parseFloat(e.target.value))}
+                      className="w-full accent-sky-400 h-1 bg-white/15 rounded-lg cursor-pointer"
+                    />
+                  </label>
+
+                  <label className="block">
+                    <div className="flex justify-between font-mono text-slate-300 mb-1">
+                      <span>Planetary Soundscape</span>
+                      <span>{Math.round(planetVolume * 100)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.01"
+                      value={planetVolume}
+                      onChange={(e) => setPlanetVolume(parseFloat(e.target.value))}
+                      className="w-full accent-sky-400 h-1 bg-white/15 rounded-lg cursor-pointer"
+                    />
+                  </label>
+                </div>
+
+                <p className="text-[10px] text-slate-400 leading-relaxed pt-1 border-t border-white/10">
+                  Artistic &amp; NASA-inspired sonification synthesis. Space itself is a vacuum; these soundscapes interpret plasma, radio, and atmospheric data.
+                </p>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </nav>
 

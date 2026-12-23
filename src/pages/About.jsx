@@ -1,10 +1,11 @@
-import { Suspense } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Canvas } from '@react-three/fiber';
 import { motion } from 'framer-motion';
 import { ArrowUp, ArrowUpRight } from 'lucide-react';
 import SpaceBackground from '../components/SpaceBackground';
 import Sun from '../components/Sun';
+import { useSpaceAudio } from '../audio/AudioContext';
 
 const SECTIONS = [
   {
@@ -55,6 +56,12 @@ const SECTIONS = [
 ];
 
 export default function About() {
+  const { setActiveBodyId } = useSpaceAudio();
+
+  useEffect(() => {
+    setActiveBodyId('overview');
+  }, [setActiveBodyId]);
+
   return (
     <div className="relative min-h-screen bg-[#02040a] text-white">
       {/* Ambient 3D Space & Sun Backdrop */}

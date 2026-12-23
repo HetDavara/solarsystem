@@ -1,4 +1,5 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { AudioProvider } from './audio/AudioContext';
 import Navbar from './components/Navbar';
 import Loader from './components/Loader';
 import Home from './pages/Home';
@@ -8,16 +9,18 @@ import About from './pages/About';
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <Loader />
-      <Navbar />
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/explore" element={<Explore />} />
-        <Route path="/planet/:id" element={<PlanetDetails />} />
-        <Route path="/about" element={<About />} />
-        <Route path="*" element={<Home />} />
-      </Routes>
-    </BrowserRouter>
+    <AudioProvider>
+      <BrowserRouter>
+        <Loader />
+        <Navbar />
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/explore" element={<Explore />} />
+          <Route path="/planet/:id" element={<PlanetDetails />} />
+          <Route path="/about" element={<About />} />
+          <Route path="*" element={<Home />} />
+        </Routes>
+      </BrowserRouter>
+    </AudioProvider>
   );
 }
